@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>데이트 질문 게임</title>
+
+<style>
+  body{
+    margin:0;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:"Noto Sans KR", sans-serif;
+    color:#fff;
+    overflow:hidden;
+
+    /* 💖 핑크 배경 */
+    background: linear-gradient(135deg, #ff9ecb, #ff5fa2);
+  }
+
+  #heartsLayer, #petalsLayer{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  #fireworks{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:1;
+  }
+
+  .card{
+    width:min(500px, 90vw);
+    background:rgba(255,255,255,0.2);
+    backdrop-filter:blur(10px);
+    border-radius:20px;
+    padding:30px;
+    text-align:center;
+    z-index:2;
+    position:relative;
+  }
+
+  h1{
+    margin:0 0 20px;
+    font-size:24px;
+    font-weight:900;
+  }
+
+  .btnArea{
+    position:relative;
+    height:80px;
+  }
+
+  button{
+    padding:12px 20px;
+    margin:10px;
+    border:none;
+    border-radius:12px;
+    font-weight:bold;
+    cursor:pointer;
+    font-size:16px;
+    color:#fff;
+  }
+
+  #yes{ background:#ff2f92; }
+
+  #no{
+    background:#d6006e;
+    position:absolute;
+    left:140px;
+  }
+
+  .answer{
+    margin-top:20px;
+    font-size:18px;
+    display:none;
+    font-weight:800;
+  }
+
+  /* 하트 */
+  .heart{
+    position:absolute;
+    width:16px;
+    height:16px;
+    background:#ff85c2;
+    transform:rotate(45deg);
+    animation:floatUp linear forwards;
+  }
+  .heart::before,
+  .heart::after{
+    content:"";
+    position:absolute;
+    width:16px;
+    height:16px;
+    border-radius:50%;
+    background:inherit;
+  }
+  .heart::before{ left:-8px; }
+  .heart::after{ top:-8px; }
+
+  @keyframes floatUp{
+    from{ transform:translateY(110vh) rotate(45deg); }
+    to{ transform:translateY(-20vh) rotate(45deg); }
+  }
+
+  /* 벚꽃 */
+  .petal{
+    position:absolute;
+    width:14px;
+    height:10px;
+    background:#fff0f6;
+    border-radius:70% 30% 70% 30%;
+    animation:fall linear forwards;
+  }
+
+  @keyframes fall{
+    from{ transform:translateY(-10vh); }
+    to{ transform:translateY(110vh); }
+  }
+</style>
+</head>
+
+<body>
+
+<div id="heartsLayer"></div>
+<div id="petalsLayer"></div>
+<canvas id="fireworks"></canvas>
+
+<div class="card" id="card">
+  <h1>수요일에 나랑 데이트할래?</h1>
+  <div class="btnArea" id="btnArea">
+    <button id="yes">예</button>
+    <button id="no">아니오</button>
+  </div>
+  <div class="answer" id="answer">좋아!! 💖 수요일 기대할게 ✨</div>
+</div>
+
+<script>
+const card = document.getElementById("card");
+const noBtn = document.getElementById("no");
+const yesBtn = document.getElementById("yes");
+const answer = document.getElementById("answer");
+const btnArea = document.getElementById("btnArea");
+
+/* ❌ 아니오 도망 (모바일 포함) */
+function moveNo(){
+  const areaRect = btnArea.getBoundingClientRect();
+  const btnRect = noBtn.getBoundingClientRect();
+
+  const maxX = areaRect.width - btnRect.width;
+  const maxY = areaRect.height - btnRect.height;
+
+  const x = Math.random()*maxX;
+  const y = Math.random()*maxY;
+
+  noBtn.style.left = x + "px";
+  noBtn.style.top  = y + "px";
+}
+
+noBtn.addEventListener("mouseenter", moveNo);
+noBtn.addEventListener("pointerdown", e=>{e.preventDefault(); moveNo();});
+
+/* ✅ 예 클릭 */
+yesBtn.addEventListener("click", ()=>{
+  answer.style.display="block";
+  yesBtn.disabled=true;
+  noBtn.style.display="none";
+  launchFireworks();
+});
+
+/* 🎆 폭죽 */
+const canvas=document.getElementById("fireworks");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let particles=[];
+
+function launchFireworks(){
+  for(let i=0;i<200;i++){
+    particles.push({
+      x:canvas.width/2,
+      y:canvas.height/2,
+      r:Math.random()*3+1,
+      c:`hsl(${Math.random()*360},100%,60%)`,
+      s:Math.random()*6+2,
+      a:Math.random()*Math.PI*2,
+      life:80
+    });
+  }
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  ctx.fillStyle="rgba(255,105,180,0.15)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  particles.forEach((p,i)=>{
+    p.x+=Math.cos(p.a)*p.s;
+    p.y+=Math.sin(p.a)*p.s;
+    p.life--;
+
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.c;
+    ctx.fill();
+
+    if(p.life<=0) particles.splice(i,1);
+  });
+}
+animate();
+
+/* 💕 하트 생성 */
+setInterval(()=>{
+  const h=document.createElement("div");
+  h.className="heart";
+  h.style.left=Math.random()*window.innerWidth+"px";
+  h.style.animationDuration=(5+Math.random()*5)+"s";
+  document.getElementById("heartsLayer").appendChild(h);
+  setTimeout(()=>h.remove(),10000);
+},400);
+
+/* 🌸 벚꽃 생성 */
+setInterval(()=>{
+  const p=document.createElement("div");
+  p.className="petal";
+  p.style.left=Math.random()*window.innerWidth+"px";
+  p.style.animationDuration=(5+Math.random()*5)+"s";
+  document.getElementById("petalsLayer").appendChild(p);
+  setTimeout(()=>p.remove(),10000);
+},250);
+</script>
+
+</body>
+</html>
